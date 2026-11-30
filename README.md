@@ -20,13 +20,13 @@ Nenhum dado pessoal ou de saúde é gravado on-chain nem em eventos.
 | Etapa                                                    | Situação     |
 | -------------------------------------------------------- | ------------ |
 | 1. Contrato `PharmaChain.sol`                            | ✅ Compilando |
-| 2. Testes do contrato (Hardhat + Chai, cobertura ≥ 90%) | 🚧 Em andamento (branch `frontend`) |
+| 2. Testes do contrato (Hardhat + Chai, cobertura ≥ 90%) | ✅ 40 testes, 100% de cobertura |
 | 3. Deploy e verificação na Sepolia                       | 🚧 Scripts prontos, falta publicar |
-| 4. Frontend base (Vite, React, wagmi, troca de rede)     | 🚧 Em andamento (branch `frontend`) |
-| 5. Fluxo do médico (formulário, hash, QR code)           | 🚧 Em andamento (branch `frontend`) |
-| 6. Fluxo da farmácia (leitor de QR, verificação)         | 🚧 Em andamento (branch `frontend`) |
-| 7. Admin, revogação, tela pública e histórico            | 🚧 Em andamento (branch `frontend`) |
-| 8. Acabamento e roteiro da demonstração                  | ⏳ A fazer    |
+| 4. Frontend base (Vite, React, wagmi, troca de rede)     | 🚧 Pronto na rede local; falta testar com MetaMask |
+| 5. Fluxo do médico (formulário, hash, QR code)           | 🚧 Pronto na rede local; falta testar com MetaMask |
+| 6. Fluxo da farmácia (leitor de QR, verificação)         | 🚧 Pronto na rede local; falta testar a câmera no celular |
+| 7. Admin, revogação, tela pública e histórico            | 🚧 Pronto na rede local; falta testar na Sepolia |
+| 8. Acabamento e roteiro da demonstração                  | 🚧 Identidade visual aplicada; falta o roteiro |
 
 ---
 
@@ -72,13 +72,20 @@ ic-blockchain-web3-pharmachain/
 │   ├── contracts/PharmaChain.sol   # smart contract
 │   └── test/PharmaChain.test.js    # testes do contrato (Hardhat + Chai)
 ├── frontend/                       # Vite + React + TypeScript + Tailwind + wagmi
+│   ├── public/favicon.svg          # favicon com o símbolo de anéis unidos
 │   ├── scripts/export-abi.mjs      # copia a ABI compilada para o frontend
 │   └── src/
+│       ├── assets/                 # logos originais da identidade visual (SVG, sem alteração)
 │       ├── contracts/              # ABI gerada + binding do contrato
-│       ├── lib/                    # hash, payload do QR, tipos, erros, papéis
-│       ├── hooks/                  # papel, transações, verificação e eventos
-│       ├── components/             # ConnectButton, RoleGuard, QRScanner, PrescriptionQR…
-│       ├── pages/                  # admin, medico, farmacia, verificar
+│       ├── lib/                    # hash, payload e leitura do QR, tipos, erros, papéis
+│       ├── hooks/                  # papel, tema, transações, verificação e eventos
+│       ├── components/
+│       │   ├── ui/                 # botão, cartão, campos, aviso, tabela, cabeçalho de página
+│       │   ├── layout/             # cabeçalho, rodapé, logo, alternância de tema, abas dos portais
+│       │   ├── web3/               # conexão da carteira, aviso de rede, controle de acesso, status da transação
+│       │   └── receita/            # QR, leitor, resultado da verificação, histórico, selo de status
+│       ├── pages/                  # início, verificar, admin, medico, farmacia
+│       ├── index.css               # tokens de cor, fontes e tema claro/escuro
 │       └── wagmi.ts
 ├── scripts/deploy-pharmachain.js   # deploy local com contas de demonstração
 ├── examples/                       # exemplos da disciplina (hello-world, tokenTransfer)
@@ -96,7 +103,8 @@ especificação: `docs/`.
 
 ## Como rodar
 
-Pré-requisitos: **Node.js ≥ 18** e npm. O passo a passo para cada sistema operacional está em [SETUP.md](SETUP.md).
+Pré-requisitos: **Node.js 20.19 ou mais novo** (ou 22.12+) e npm. O contrato roda com Node 18, mas o frontend
+(Vite 8) exige essa versão. O passo a passo para cada sistema operacional está em [SETUP.md](SETUP.md).
 
 ```bash
 # Instalar as dependências (usa as versões exatas do package-lock.json)
@@ -161,9 +169,10 @@ O deploy usa as contas padrão do Hardhat:
 O script também escreve `frontend/.env.development.local` com o endereço do contrato e o bloco do deploy.
 Esse arquivo fica fora do Git.
 
-- **Contas de teste:** em `npm run dev` com a rede `hardhat`, o cabeçalho mostra o seletor **Conta de teste**.
-  Com ele dá para entrar como cada papel sem MetaMask, porque o nó do Hardhat assina pelas contas padrão. O
-  seletor não aparece no build de produção nem na Sepolia.
+- **Contas de teste:** em `npm run dev` com a rede `hardhat`, o botão **Conectar** abre um menu com a MetaMask e
+  as **Contas de teste (Hardhat)**: Admin, Médico, Farmácia e Sem papel. Com elas dá para entrar como cada papel
+  sem MetaMask, porque o nó do Hardhat assina pelas contas padrão. Recarregar a página desconecta a conta de
+  teste. Essas contas não aparecem no build de produção nem na Sepolia.
 - **MetaMask:** para usar a MetaMask, importe as chaves privadas que o `npm run node:local` mostra e use a
   rede `127.0.0.1:8545`, chainId `31337`. Ao reiniciar o nó, faça o deploy de novo, porque a chain local
   começa vazia.
@@ -204,19 +213,48 @@ Esse arquivo fica fora do Git.
 
 | Rota                  | Quem acessa  | O que faz |
 | --------------------- | ------------ | --------- |
-| `/`                   | Todos        | Apresentação e atalho para o painel do papel |
-| `/medico/nova`        | Médico       | Formulário com tipos e regras lidos do contrato. Gera ID e salt com `crypto.getRandomValues`, calcula o hash, emite e mostra o QR para baixar em PNG ou imprimir |
+| `/`                   | Todos        | Apresentação, consulta rápida por ID, números da rede (lidos dos eventos), como funciona e atalhos para cada portal |
+| `/medico/nova`        | Médico       | Formulário com as regras do tipo ao lado, lidas do contrato. Gera ID e salt com `crypto.getRandomValues`, calcula o hash, emite e mostra o QR para baixar em PNG ou imprimir |
 | `/medico/receitas`    | Médico       | Receitas emitidas (eventos), com status, histórico e revogação com motivo |
-| `/farmacia/verificar` | Farmácia     | Lê o QR pela câmera, por imagem ou colando o texto. Recalcula o hash, verifica, confere a numeração e registra a dispensação |
+| `/farmacia/verificar` | Farmácia     | Lê o QR pela câmera, por imagem ou colando o texto. Recalcula o hash, verifica, confere a numeração e registra a dispensação em dois passos, com confirmação de que o documento foi conferido |
 | `/farmacia/historico` | Farmácia     | Dispensações feitas por esta farmácia |
 | `/admin`              | Admin        | Cadastra, desativa e reativa médicos e farmácias, define os tipos de cada médico e edita as regras por tipo |
-| `/verificar`          | Público      | Verificação sem carteira, pelo QR ou pelo ID, com histórico da receita |
+| `/verificar`          | Público      | Verificação sem carteira, pelo QR ou pelo ID (também aceita `/verificar?id=0x…`), com histórico da receita |
+
+O menu mostra todos os portais para quem não está conectado. Com uma carteira cadastrada, mostra só o portal do
+papel dela. Cada rota restrita passa pelo `RoleGuard`, que explica o que falta: conectar, trocar de rede ou usar
+outra carteira.
 
 Todas as escritas passam pelo `useTransacao`, que funciona em três passos:
 
 1. **Simula a transação.** Assim, um erro do contrato aparece em português antes de abrir a carteira.
 2. **Pede a assinatura** na carteira.
 3. **Espera a confirmação** e atualiza as telas.
+
+### Identidade visual
+
+O frontend segue o guia de identidade do PharmaChain:
+
+- **Cores:** Azul Profundo `#13505B`, Turquesa `#119DA4` e Gelo `#D7D9CE`, definidas como tokens em
+  `src/index.css`. O status das receitas usa cores próprias (válida, alerta, perigo e neutro) com contraste AA.
+- **Fontes:** Poppins nos títulos, Commissioner no texto e Bebas Neue nas etiquetas. Elas vêm do
+  `@fontsource`, então o app não depende do Google Fonts.
+- **Logos:** os SVGs originais do guia ficam em `src/assets/` sem nenhuma alteração. A versão colorida aparece
+  sobre fundo claro e a negativa (branco + turquesa) sobre fundo escuro. O favicon usa o símbolo de anéis unidos
+  sobre o Azul Profundo.
+- **Tema claro e escuro:** o botão do sol ou da lua alterna entre claro, escuro e o tema do sistema. A escolha
+  fica salva no navegador e é aplicada antes da primeira pintura, sem piscar.
+- **Estilo:** sem sombras nem gradientes, como pede o guia. Os botões desativados usam um fundo neutro em vez
+  de transparência, para continuarem legíveis.
+
+### QR code
+
+- **Geração:** o QR é desenhado em SVG, com cada módulo (quadradinho) ocupando um número inteiro de pixels.
+  Isso deixa as bordas nítidas na tela, na impressão e em prints. O PNG baixado tem 8 px por módulo.
+- **Leitura de imagem:** usa o **jsQR**, testando a imagem em vários tamanhos (reduz fotos grandes de celular e
+  amplia prints pequenos). Se ele não achar o QR, tenta o leitor nativo do navegador e depois o
+  `html5-qrcode`.
+- **Câmera:** usa o `html5-qrcode`. Fora do `localhost`, o navegador só libera a câmera em HTTPS.
 
 ---
 
@@ -362,9 +400,9 @@ O `salt` é obrigatório. Sem ele, alguém poderia testar combinações comuns (
 | ---------- | ---------------------------------------------------------------- |
 | Contrato   | Solidity, Hardhat, Hardhat Ignition, Chai, solidity-coverage     |
 | Rede       | Sepolia (chainId 11155111), RPC Alchemy ou Infura                |
-| Frontend   | Vite, React, TypeScript, Tailwind CSS, React Router              |
+| Frontend   | Vite, React, TypeScript, Tailwind CSS, React Router, lucide-react (ícones), @fontsource (fontes) |
 | Web3       | wagmi, viem, MetaMask                                            |
-| QR code    | qrcode.react (gerar) e html5-qrcode (ler)                        |
+| QR code    | qrcode.react (gerar), jsQR (ler imagem) e html5-qrcode (câmera)  |
 | Hospedagem | Vercel ou Netlify                                                |
 
 ---
