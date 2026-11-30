@@ -41,8 +41,8 @@ flowchart LR
 ```
 
 1. **Emissão:** o médico preenche a receita. O navegador gera um `id` e um `salt` aleatórios de 32 bytes,
-   calcula o hash e envia `emitirReceita(id, hash, validade, maxDispensacoes)`. Depois gera o QR code com
-   os dados completos.
+   calcula o hash e envia `emitirReceita(id, hash, validade, maxDispensacoes, tipo, numeracao)`. Depois
+   gera o QR code com os dados completos.
 2. **Apresentação:** o paciente leva o QR à farmácia. Antes disso, ele pode conferir a receita na tela
    pública.
 3. **Verificação:** a farmácia lê o QR, recalcula o hash e chama `verificarReceita(id, hash)`. É só uma
@@ -55,8 +55,8 @@ flowchart LR
 
 | Ator          | Carteira? | Pode fazer                                                |
 | ------------- | --------- | --------------------------------------------------------- |
-| Administrador | Sim       | Cadastrar e remover médicos e farmácias (simula CRM e vigilância sanitária) |
-| Médico        | Sim       | Emitir receitas e revogar as que ele mesmo emitiu         |
+| Administrador | Sim       | Cadastrar e remover médicos e farmácias, habilitar tipos de receita por médico e ajustar as regras por tipo (simula CRM e vigilância sanitária) |
+| Médico        | Sim       | Emitir receitas dos tipos para os quais está habilitado e revogar as que ele mesmo emitiu |
 | Farmácia      | Sim       | Verificar receitas e registrar dispensações               |
 | Paciente      | Não       | Guardar o QR code e conferir a receita na tela pública    |
 
@@ -111,14 +111,18 @@ Arquivo: [contracts/contracts/PharmaChain.sol](contracts/contracts/PharmaChain.s
 | Função                                                     | Quem chama     | Tipo    | O que faz                                                         |
 | ---------------------------------------------------------- | -------------- | ------- | ----------------------------------------------------------------- |
 | `cadastrarMedico(address)` / `removerMedico(address)`      | Admin          | Escrita | Liga ou desliga o papel de médico                                 |
+| `definirTiposMedico(address, mascara)`                     | Admin          | Escrita | Define os tipos de receita que o médico pode emitir               |
 | `cadastrarFarmacia(address)` / `removerFarmacia(address)`  | Admin          | Escrita | Liga ou desliga o papel de farmácia                               |
-| `emitirReceita(id, hash, validade, maxDispensacoes)`       | Médico         | Escrita | Cria a receita                                                    |
+| `definirRegra(tipo, validadeMaxima, maxDispensacoes, exigeNumeracao)` | Admin | Escrita | Ajusta a regra de um tipo (vale para as próximas emissões) |
+| `emitirReceita(id, hash, validade, maxDispensacoes, tipo, numeracao)` | Médico | Escrita | Cria a receita aplicando a regra do tipo               |
 | `revogarReceita(id, motivo)`                               | Médico emissor | Escrita | Marca a receita como revogada; o motivo é um código (`uint8`)     |
 | `dispensar(id, hash)`                                      | Farmácia       | Escrita | Confere hash e status e incrementa o contador                     |
 | `verificarReceita(id, hash)`                               | Qualquer um    | view    | Retorna status, se o hash confere, médico e dispensações restantes |
 | `statusReceita(id)`                                        | Qualquer um    | view    | Retorna o status sem precisar do hash                             |
-| `dadosReceita(id)`                                         | Qualquer um    | view    | Retorna emissão, validade e contadores, para o histórico          |
+| `dadosReceita(id)`                                         | Qualquer um    | view    | Retorna médico, tipo, emissão, validade, contadores e numeração   |
 | `papelDe(address)`                                         | Qualquer um    | view    | Retorna `Nenhum`, `Admin`, `Medico` ou `Farmacia`                 |
+| `podeEmitir(address, tipo)`                                | Qualquer um    | view    | Diz se o médico está ativo e habilitado para o tipo               |
+| `regras(tipo)` / `tiposPermitidos(address)` / `numeracaoUsada(hash)` | Qualquer um | view | Consulta as regras, a máscara do médico e as numerações usadas |
 
 `dispensar` exige o hash, e não só o ID. Assim, a farmácia só consegue dispensar se tiver o QR original em mãos.
 
@@ -132,6 +136,36 @@ calculada na leitura (`block.timestamp > validade`) e não precisa de transaçã
 
 Se o admin remover um médico, as receitas dele passam a retornar `MedicoInativo` e não podem mais ser dispensadas.
 
+### Tipos de receita e medicamentos controlados
+
+Cada receita tem um `tipo`. O contrato aplica a regra do tipo na emissão: validade máxima, número máximo de
+dispensações e numeração obrigatória. Os valores iniciais vêm da Portaria SVS/MS 344/1998 e da RDC 471/2021:
+
+| Código | Tipo               | Exemplos                          | Validade máx. | Dispensações máx. | Numeração | Habilitado no cadastro? |
+| ------ | ------------------ | --------------------------------- | ------------- | ----------------- | --------- | ----------------------- |
+| 0      | `Simples`          | receita comum                     | 365 dias      | 255               | Não       | Sim                     |
+| 1      | `Antimicrobiano`   | antibióticos (RDC 471/2021)       | 90 dias       | 3                 | Não       | Sim                     |
+| 2      | `ControleEspecial` | listas C1 e C5                    | 30 dias       | 1                 | Não       | Sim                     |
+| 3      | `NotificacaoA`     | opioides (A1, A2, A3)             | 30 dias       | 1                 | Sim       | Não                     |
+| 4      | `NotificacaoB`     | benzodiazepínicos (B1)            | 30 dias       | 1                 | Sim       | Sim                     |
+| 5      | `NotificacaoB2`    | anorexígenos (B2)                 | 30 dias       | 1                 | Sim       | Sim                     |
+| 6      | `Retinoide`        | retinoides sistêmicos (C2)        | 30 dias       | 1                 | Sim       | Não                     |
+| 7      | `Talidomida`       | talidomida (C3)                   | 20 dias       | 1                 | Sim       | Não                     |
+
+- **Antimicrobianos:** a receita vale 10 dias, mas o uso contínuo pode ir até 90. O contrato aplica o teto de
+  90 dias, e o frontend deve aplicar os 10 dias quando a receita não for de uso contínuo.
+- **Regras editáveis:** a RDC 1.000/2025 mudou várias dessas regras e elas ainda podem mudar. Por isso o admin
+  ajusta cada tipo com `definirRegra`, sem novo deploy. **Confira os valores com o texto consolidado da RDC
+  1.000/2025 antes do deploy.**
+- **Habilitação do médico:** `cadastrarMedico` libera os tipos padrão (`TIPOS_PADRAO`). Notificação A,
+  retinoides e talidomida exigem cadastro do prescritor na vigilância sanitária, então o admin libera esses
+  tipos com `definirTiposMedico`. A máscara usa um bit por tipo: `1 << codigo`.
+- **Numeração:** o médico envia `keccak256(número da notificação)`, e o contrato recusa uma numeração já
+  usada, como faz o SNCR da Anvisa. A numeração de uma receita revogada continua marcada como usada. Na
+  dispensação, a farmácia confere se `keccak256(número do QR)` é igual ao `numeracao` de `dadosReceita`.
+- **Retenção digital:** quando o contador chega ao máximo, a receita fica `Esgotada`. A partir daí, nenhuma
+  farmácia consegue dispensá-la de novo. Para notificações, isso acontece já na primeira dispensação.
+
 ### Motivos de revogação
 
 | Código | Motivo                  |
@@ -143,14 +177,17 @@ Se o admin remover um médico, as receitas dele passam a retornar `MedicoInativo
 
 ### Eventos (base do histórico no frontend)
 
-`MedicoAtualizado`, `FarmaciaAtualizada`, `ReceitaEmitida`, `ReceitaDispensada` e `ReceitaRevogada`.
-Os campos `id`, `medico` e `farmacia` são `indexed`, o que permite filtrar os eventos com `getLogs`.
+`MedicoAtualizado`, `TiposMedicoAtualizados`, `FarmaciaAtualizada`, `RegraAtualizada`, `ReceitaEmitida`,
+`ReceitaDispensada` e `ReceitaRevogada`. Os campos `id`, `medico` e `farmacia` são `indexed`, o que permite
+filtrar os eventos com `getLogs`. `ReceitaEmitida` e `ReceitaDispensada` trazem o `tipo`, o que permite
+listar só as dispensações de controlados para lançar no SNGPC.
 
 ### Erros customizados
 
 `NaoAutorizado`, `EnderecoInvalido`, `PapelConflitante`, `IdInvalido`, `HashInvalido`, `ReceitaJaExiste`,
 `ReceitaInexistente`, `HashNaoConfere`, `ReceitaJaRevogada`, `ReceitaExpirada`, `ReceitaEsgotada`,
-`MedicoInativo`, `ValidadeInvalida`, `MaxDispensacoesInvalido` e `NaoEhEmissor`.
+`MedicoInativo`, `ValidadeInvalida`, `ValidadeAcimaDoPermitido`, `MaxDispensacoesInvalido`, `NaoEhEmissor`,
+`TipoNaoPermitido`, `NumeracaoObrigatoria`, `NumeracaoJaUtilizada` e `RegraInvalida`.
 
 ---
 
@@ -163,11 +200,16 @@ quebrar o hash. Exemplo com viem:
 const hash = keccak256(encodeAbiParameters(
   parseAbiParameters(
     'bytes32 id, string paciente, string cpf, string medicamento, string dosagem, ' +
-    'string posologia, uint64 validade, uint8 maxDispensacoes, bytes32 salt'
+    'string posologia, uint64 validade, uint8 maxDispensacoes, uint8 tipo, string numeracao, bytes32 salt'
   ),
-  [id, paciente, cpf, medicamento, dosagem, posologia, validade, maxDispensacoes, salt]
+  [id, paciente, cpf, medicamento, dosagem, posologia, validade, maxDispensacoes, tipo, numeracao, salt]
 ));
+
+// Enviado separado para o contrato checar se a numeração é única ('' quando o tipo não exige)
+const numeracaoHash = numeracao ? keccak256(toBytes(numeracao)) : zeroHash;
 ```
+
+> O `tipo` e a `numeracao` entraram no hash depois da especificação original. O frontend precisa usar esta versão.
 
 O `salt` é obrigatório. Sem ele, alguém poderia testar combinações comuns (por exemplo, "Amoxicilina 500 mg,
 8/8h") até achar o mesmo hash e descobrir o conteúdo da receita.
@@ -187,6 +229,8 @@ O `salt` é obrigatório. Sem ele, alguém poderia testar combinações comuns (
   "posologia": "1 cápsula de 8/8h por 7 dias",
   "validade": 1767225600,
   "maxDispensacoes": 1,
+  "tipo": 1,
+  "numeracao": "",
   "medico": { "nome": "Dra. Ciclana", "crm": "AL-12345" },
   "salt": "0x..."
 }
@@ -215,4 +259,13 @@ O `salt` é obrigatório. Sem ele, alguém poderia testar combinações comuns (
 - **Atividade do médico é pública:** o endereço do médico fica visível, então dá para contar quantas
   receitas ele emitiu. O conteúdo delas continua oculto.
 - **Paciente sem identidade on-chain:** não existe um painel "minhas receitas".
-- **Receitas de controle especial:** a retenção exigida para medicamentos controlados não está modelada.
+- **Sem valor legal para controlados:** o contrato aplica as regras de validade, quantidade de dispensações,
+  numeração e habilitação. Mas a assinatura da carteira Ethereum não é a assinatura qualificada ICP-Brasil
+  exigida pela Anvisa, e o sistema não se integra ao SNCR nem ao SNGPC. Ele funciona como prova de conceito ou
+  camada extra, não como substituto desses sistemas.
+- **O tipo fica público:** o tipo de receita on-chain mostra que existe uma receita de controlado, sem
+  ligação com o paciente. Também permite contar quantas notificações de cada tipo um médico emitiu.
+- **Numeração sem salt:** o hash da numeração não tem salt; se tivesse, a mesma numeração geraria hashes
+  diferentes e o contrato não detectaria a repetição. Como a numeração segue uma sequência, dá para descobrir
+  o número a partir do hash. Ele identifica a notificação, não o paciente.
+- **Dados do comprador:** a identificação de quem retira o medicamento fica fora da chain (RNF01).
