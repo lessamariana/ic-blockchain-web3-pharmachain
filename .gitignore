@@ -10,3 +10,4 @@
 aula-3/
 **/coverage
 **/coverage.json
+.claude/
