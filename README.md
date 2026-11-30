@@ -21,7 +21,7 @@ Nenhum dado pessoal ou de saúde é gravado on-chain nem em eventos.
 | -------------------------------------------------------- | ------------ |
 | 1. Contrato `PharmaChain.sol`                            | ✅ Compilando |
 | 2. Testes do contrato (Hardhat + Chai, cobertura ≥ 90%) | 🚧 Em andamento (branch `frontend`) |
-| 3. Deploy e verificação na Sepolia                       | 🚧 Scripts prontos, falta publicar |
+| 3. Deploy e verificação na Sepolia                       | ✅ Publicado e verificado em [`0x2998…7f0E`](https://sepolia.etherscan.io/address/0x299811973a7987f19AA7bF9eE9a69e903cda7f0E#code) |
 | 4. Frontend base (Vite, React, wagmi, troca de rede)     | 🚧 Em andamento (branch `frontend`) |
 | 5. Fluxo do médico (formulário, hash, QR code)           | 🚧 Em andamento (branch `frontend`) |
 | 6. Fluxo da farmácia (leitor de QR, verificação)         | 🚧 Em andamento (branch `frontend`) |
