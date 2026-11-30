@@ -13,7 +13,9 @@
     "node:local": "hardhat node",
     "deploy:pharmachain": "hardhat run scripts/deploy-pharmachain.js --network localhost",
     "test:pharmachain": "hardhat test contracts/test/PharmaChain.test.js",
-    "coverage:pharmachain": "hardhat coverage --testfiles contracts/test/PharmaChain.test.js"
+    "coverage:pharmachain": "hardhat coverage --testfiles contracts/test/PharmaChain.test.js",
+    "deploy:sepolia": "hardhat ignition deploy contracts/ignition/modules/PharmaChain.js --network sepolia --verify",
+    "frontend-env:sepolia": "node scripts/frontend-env-sepolia.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
