@@ -1,14 +1,17 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { FilePlus, Lock, Plus } from 'lucide-react'
 import { useConnection, useReadContract, useReadContracts } from 'wagmi'
 import { pharmaChain } from '../../contracts'
-import { PrescriptionQR } from '../../components/PrescriptionQR'
-import { TxStatus } from '../../components/TxStatus'
-import { Botao, Campo, Cartao, Entrada, Selecao, Titulo } from '../../components/ui'
+import { AbasPortal } from '../../components/layout/AbasPortal'
+import { PrescriptionQR } from '../../components/receita/PrescriptionQR'
+import { Aviso, Botao, CabecalhoPagina, Campo, Cartao, Entrada, Marcador, Pagina, Selecao } from '../../components/ui'
+import { TxStatus } from '../../components/web3/TxStatus'
 import { useTransacao } from '../../hooks/useTransacao'
 import { agora, DIA, fimDoDia, isoDaquiA } from '../../lib/formato'
 import { calcularHash, gerarBytes32, hashNumeracao, type DadosReceita } from '../../lib/hash'
 import { montarPayload, type PayloadV1 } from '../../lib/qrPayload'
 import { DIAS_ANTIMICROBIANO_SIMPLES, TIPO_ANTIMICROBIANO, temTipo, tiposReceita } from '../../lib/tipos'
+import { abasMedico } from './abas'
 
 type Formulario = {
   paciente: string
@@ -168,156 +171,209 @@ export function NovaReceita() {
       dados.tipo,
       hashNumeracao(dados.numeracao),
     ])
-    if (recibo) setPayload(montarPayload(dados, { nome: form.medicoNome.trim(), crm: form.medicoCrm.trim() }))
+    if (recibo) {
+      setPayload(montarPayload(dados, { nome: form.medicoNome.trim(), crm: form.medicoCrm.trim() }))
+      window.scrollTo(0, 0)
+    }
   }
 
   function novaReceita() {
     setPayload(undefined)
     setTentou(false)
     tx.reiniciar()
-    setForm((f) => ({
-      ...f,
-      paciente: '',
-      cpf: '',
-      medicamento: '',
-      dosagem: '',
-      posologia: '',
-      numeracao: '',
-    }))
+    setForm((f) => ({ ...f, paciente: '', cpf: '', medicamento: '', dosagem: '', posologia: '', numeracao: '' }))
   }
+
+  const cabecalho = (
+    <>
+      <CabecalhoPagina
+        etiqueta="Prescrição digital"
+        titulo="Portal do médico"
+        descricao="Os dados do paciente não vão para a blockchain: ficam só no QR code entregue a ele."
+      />
+      <AbasPortal abas={abasMedico} />
+    </>
+  )
 
   if (payload) {
     return (
-      <div className="space-y-6">
-        <Titulo descricao="Entregue o QR code ao paciente. Ele leva todos os dados; a blockchain guarda só a prova.">
-          Receita emitida
-        </Titulo>
-        <TxStatus estado={tx.estado} hash={tx.hash} />
-        <PrescriptionQR payload={payload} />
-        <Botao variante="secundario" onClick={novaReceita}>
-          Emitir outra receita
-        </Botao>
-      </div>
+      <Pagina>
+        {cabecalho}
+        <div className="space-y-6">
+          <Aviso tom="ok" titulo="Receita emitida">
+            <p>Entregue o QR code ao paciente: impresso, por imagem ou PDF. Ele leva todos os dados da receita.</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <TxStatus estado={tx.estado} hash={tx.hash} />
+              <Botao variante="secundario" tamanho="sm" onClick={novaReceita}>
+                <Plus aria-hidden />
+                Emitir outra receita
+              </Botao>
+            </div>
+          </Aviso>
+          <PrescriptionQR payload={payload} />
+        </div>
+      </Pagina>
     )
   }
 
   const erro = (campo: keyof Formulario) => (tentou ? erros[campo] : undefined)
+  const marcarInvalido = (campo: keyof Formulario) => (erro(campo) ? true : undefined)
 
   return (
-    <div>
-      <Titulo descricao="Os dados do paciente não vão para a blockchain: ficam só no QR code.">Nova receita</Titulo>
-      <form onSubmit={emitir} noValidate className="space-y-5">
-        <Cartao titulo="Paciente">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo rotulo="Nome completo" erro={erro('paciente')}>
-              <Entrada value={form.paciente} onChange={(e) => mudar('paciente', e.target.value)} />
-            </Campo>
-            <Campo rotulo="CPF" erro={erro('cpf')}>
-              <Entrada
-                value={form.cpf}
-                inputMode="numeric"
-                placeholder="000.000.000-00"
-                onChange={(e) => mudar('cpf', e.target.value)}
-              />
-            </Campo>
-          </div>
-        </Cartao>
-
-        <Cartao titulo="Prescrição">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo rotulo="Tipo de receita" ajuda={tiposReceita[form.tipo]?.descricao}>
-              <Selecao
-                value={form.tipo}
-                onChange={(e) => {
-                  mudar('tipo', Number(e.target.value))
-                  mudar('maxDispensacoes', 1)
-                }}
-              >
-                {permitidos.map((t) => (
-                  <option key={t.codigo} value={t.codigo}>
-                    {t.nome}
-                  </option>
-                ))}
-              </Selecao>
-            </Campo>
-            {regra?.exigeNumeracao && (
-              <Campo rotulo="Numeração da notificação" ajuda="Fornecida pela vigilância sanitária (SNCR)." erro={erro('numeracao')}>
-                <Entrada value={form.numeracao} onChange={(e) => mudar('numeracao', e.target.value)} />
+    <Pagina>
+      {cabecalho}
+      <form onSubmit={emitir} noValidate className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-8">
+          <Cartao titulo="Paciente">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo rotulo="Nome completo" erro={erro('paciente')}>
+                <Entrada value={form.paciente} aria-invalid={marcarInvalido('paciente')} onChange={(e) => mudar('paciente', e.target.value)} />
               </Campo>
-            )}
-            {form.tipo === TIPO_ANTIMICROBIANO && (
-              <label className="flex items-center gap-2 self-end pb-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.usoContinuo}
-                  onChange={(e) => {
-                    mudar('usoContinuo', e.target.checked)
-                    mudar('maxDispensacoes', 1)
-                  }}
-                  className="size-4 accent-marca"
-                />
-                Uso contínuo (até 90 dias)
-              </label>
-            )}
-            <Campo rotulo="Medicamento" erro={erro('medicamento')}>
-              <Entrada value={form.medicamento} onChange={(e) => mudar('medicamento', e.target.value)} />
-            </Campo>
-            <Campo rotulo="Dosagem" erro={erro('dosagem')}>
-              <Entrada value={form.dosagem} placeholder="500 mg" onChange={(e) => mudar('dosagem', e.target.value)} />
-            </Campo>
-            <div className="sm:col-span-2">
-              <Campo rotulo="Posologia" erro={erro('posologia')}>
+              <Campo rotulo="CPF" erro={erro('cpf')}>
                 <Entrada
-                  value={form.posologia}
-                  placeholder="1 cápsula de 8/8h por 7 dias"
-                  onChange={(e) => mudar('posologia', e.target.value)}
+                  value={form.cpf}
+                  inputMode="numeric"
+                  placeholder="000.000.000-00"
+                  aria-invalid={marcarInvalido('cpf')}
+                  onChange={(e) => mudar('cpf', e.target.value)}
                 />
               </Campo>
             </div>
-            <Campo rotulo="Validade" ajuda={lim && `Até ${lim.dias} dias para este tipo.`} erro={erro('validade')}>
-              <Entrada
-                type="date"
-                value={form.validade}
-                min={isoDaquiA(0)}
-                max={lim ? isoDaquiA(lim.dias) : undefined}
-                onChange={(e) => mudar('validade', e.target.value)}
-              />
-            </Campo>
-            <Campo
-              rotulo="Dispensações permitidas"
-              ajuda={lim && (lim.maxDispensacoes === 1 ? 'Uso único: retida na dispensação.' : `Até ${lim.maxDispensacoes}.`)}
-              erro={erro('maxDispensacoes')}
-            >
-              <Entrada
-                type="number"
-                min={1}
-                max={lim?.maxDispensacoes}
-                value={form.maxDispensacoes}
-                disabled={lim?.maxDispensacoes === 1}
-                onChange={(e) => mudar('maxDispensacoes', Number(e.target.value))}
-              />
-            </Campo>
-          </div>
-        </Cartao>
+          </Cartao>
 
-        <Cartao titulo="Médico">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo rotulo="Nome para exibição" erro={erro('medicoNome')}>
-              <Entrada value={form.medicoNome} onChange={(e) => mudar('medicoNome', e.target.value)} />
-            </Campo>
-            <Campo rotulo="CRM" ajuda="A autoria real vem da sua carteira." erro={erro('medicoCrm')}>
-              <Entrada value={form.medicoCrm} placeholder="AL-12345" onChange={(e) => mudar('medicoCrm', e.target.value)} />
-            </Campo>
-          </div>
-        </Cartao>
+          <Cartao titulo="Prescrição">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo rotulo="Tipo de receita" ajuda={tiposReceita[form.tipo]?.descricao}>
+                <Selecao
+                  value={form.tipo}
+                  onChange={(e) => {
+                    mudar('tipo', Number(e.target.value))
+                    mudar('maxDispensacoes', 1)
+                  }}
+                >
+                  {permitidos.map((t) => (
+                    <option key={t.codigo} value={t.codigo}>
+                      {t.nome}
+                    </option>
+                  ))}
+                </Selecao>
+              </Campo>
+              {regra?.exigeNumeracao ? (
+                <Campo rotulo="Numeração da notificação" ajuda="Fornecida pela vigilância sanitária (SNCR)." erro={erro('numeracao')}>
+                  <Entrada value={form.numeracao} aria-invalid={marcarInvalido('numeracao')} onChange={(e) => mudar('numeracao', e.target.value)} />
+                </Campo>
+              ) : form.tipo === TIPO_ANTIMICROBIANO ? (
+                <div className="flex items-end pb-2.5">
+                  <Marcador
+                    checked={form.usoContinuo}
+                    onChange={(e) => {
+                      mudar('usoContinuo', e.target.checked)
+                      mudar('maxDispensacoes', 1)
+                    }}
+                  >
+                    Uso contínuo (até 90 dias)
+                  </Marcador>
+                </div>
+              ) : (
+                <div className="hidden sm:block" />
+              )}
+              <Campo rotulo="Medicamento" erro={erro('medicamento')}>
+                <Entrada value={form.medicamento} aria-invalid={marcarInvalido('medicamento')} onChange={(e) => mudar('medicamento', e.target.value)} />
+              </Campo>
+              <Campo rotulo="Dosagem" erro={erro('dosagem')}>
+                <Entrada value={form.dosagem} placeholder="500 mg" aria-invalid={marcarInvalido('dosagem')} onChange={(e) => mudar('dosagem', e.target.value)} />
+              </Campo>
+              <div className="sm:col-span-2">
+                <Campo rotulo="Posologia" erro={erro('posologia')}>
+                  <Entrada
+                    value={form.posologia}
+                    placeholder="1 cápsula de 8/8h por 7 dias"
+                    aria-invalid={marcarInvalido('posologia')}
+                    onChange={(e) => mudar('posologia', e.target.value)}
+                  />
+                </Campo>
+              </div>
+              <Campo rotulo="Validade" ajuda={lim && `Até ${lim.dias} dias para este tipo.`} erro={erro('validade')}>
+                <Entrada
+                  type="date"
+                  value={form.validade}
+                  min={isoDaquiA(0)}
+                  max={lim ? isoDaquiA(lim.dias) : undefined}
+                  aria-invalid={marcarInvalido('validade')}
+                  onChange={(e) => mudar('validade', e.target.value)}
+                />
+              </Campo>
+              <Campo
+                rotulo="Dispensações permitidas"
+                ajuda={lim && (lim.maxDispensacoes === 1 ? 'Uso único: retida na dispensação.' : `Até ${lim.maxDispensacoes}.`)}
+                erro={erro('maxDispensacoes')}
+              >
+                <Entrada
+                  type="number"
+                  min={1}
+                  max={lim?.maxDispensacoes}
+                  value={form.maxDispensacoes}
+                  disabled={lim?.maxDispensacoes === 1}
+                  aria-invalid={marcarInvalido('maxDispensacoes')}
+                  onChange={(e) => mudar('maxDispensacoes', Number(e.target.value))}
+                />
+              </Campo>
+            </div>
+          </Cartao>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <Botao type="submit" disabled={tx.ocupado || !regra}>
-            {tx.ocupado ? 'Emitindo…' : 'Emitir receita'}
-          </Botao>
-          <TxStatus estado={tx.estado} hash={tx.hash} erro={tx.erro} />
+          <Cartao titulo="Médico" descricao="Só para exibição no QR. A autoria real vem da sua carteira.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo rotulo="Nome para exibição" erro={erro('medicoNome')}>
+                <Entrada value={form.medicoNome} aria-invalid={marcarInvalido('medicoNome')} onChange={(e) => mudar('medicoNome', e.target.value)} />
+              </Campo>
+              <Campo rotulo="CRM" erro={erro('medicoCrm')}>
+                <Entrada
+                  value={form.medicoCrm}
+                  placeholder="AL-12345"
+                  aria-invalid={marcarInvalido('medicoCrm')}
+                  onChange={(e) => mudar('medicoCrm', e.target.value)}
+                />
+              </Campo>
+            </div>
+          </Cartao>
         </div>
+
+        <aside className="space-y-6 lg:col-span-4">
+          <div className="space-y-6 lg:sticky lg:top-24">
+            <Cartao titulo="Regras deste tipo" descricao="Lidas do contrato. O admin pode ajustá-las.">
+              {regra && lim ? (
+                <dl className="space-y-3 text-sm">
+                  <Linha rotulo="Validade máxima">{lim.dias} dias</Linha>
+                  <Linha rotulo="Dispensações">{lim.maxDispensacoes === 1 ? 'Uso único' : `Até ${lim.maxDispensacoes}`}</Linha>
+                  <Linha rotulo="Numeração SNCR">{regra.exigeNumeracao ? 'Obrigatória' : 'Não exige'}</Linha>
+                </dl>
+              ) : (
+                <p className="text-sm text-texto-suave">Carregando regras…</p>
+              )}
+              <div className="mt-5 space-y-3 border-t border-borda pt-5">
+                <Botao type="submit" disabled={tx.ocupado || !regra} className="w-full">
+                  <FilePlus aria-hidden />
+                  {tx.ocupado ? 'Emitindo…' : 'Emitir receita'}
+                </Botao>
+                <TxStatus estado={tx.estado} hash={tx.hash} erro={tx.erro} />
+              </div>
+            </Cartao>
+            <div className="flex gap-3 rounded-xl border border-borda bg-superficie-sutil p-4 text-sm text-texto-suave">
+              <Lock className="mt-0.5 size-4 shrink-0 text-destaque" aria-hidden />
+              <p>O navegador gera um ID e um salt aleatórios e envia ao contrato só o hash da receita.</p>
+            </div>
+          </div>
+        </aside>
       </form>
+    </Pagina>
+  )
+}
+
+function Linha({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-texto-suave">{rotulo}</dt>
+      <dd className="font-medium">{children}</dd>
     </div>
   )
 }

@@ -1,51 +1,178 @@
 @import 'tailwindcss';
 
-/* Cores do app como tokens; o modo escuro segue o sistema operacional. */
+/* O modo escuro segue a classe .dark no <html> (definida pelo tema escolhido ou pelo sistema). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Identidade PharmaChain: Azul Profundo #13505B, Turquesa #119DA4 e Gelo #D7D9CE.
+ * Poppins nos títulos, Commissioner no texto e Bebas Neue nas etiquetas.
+ * Sem sombras nem gradientes (guia de identidade visual).
+ */
 :root {
-  --fundo: #f6f8f7;
+  color-scheme: light;
+  --fundo: #f7f7f4;
   --superficie: #ffffff;
-  --borda: #dde5e1;
-  --texto: #15201b;
-  --texto-suave: #5b6b63;
-  --marca: #0f7a5a;
-  --marca-forte: #0b5e45;
-  --marca-suave: #e3f3ec;
-  --alerta: #9a5b00;
-  --alerta-suave: #fff4e0;
+  --superficie-sutil: #eff0ea;
+  --borda: #dcded5;
+  --borda-forte: #c4c8bb;
+  --texto: #10262b;
+  --texto-suave: #4a5f63;
+
+  --profundo: #13505b;
+  --profundo-texto: #ffffff;
+  --turquesa: #119da4;
+  --gelo: #d7d9ce;
+
+  --primario: #13505b;
+  --primario-hover: #0d3c45;
+  --primario-texto: #ffffff;
+  --destaque: #0c7489;
+  --destaque-suave: #e2f1f2;
+  --anel: #119da4;
+
+  --ok: #0f6b4f;
+  --ok-suave: #e3f4ec;
+  --alerta: #8a5300;
+  --alerta-suave: #fdf1dc;
   --perigo: #b42318;
   --perigo-suave: #fdecea;
+  --neutro: #3d5559;
+  --neutro-suave: #e9ebe4;
+
+  /* Botões e campos desativados: legíveis (contraste ≥ 4,5:1), sem transparência. */
+  --desativado: #e4e6df;
+  --desativado-texto: #46575a;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fundo: #0e1512;
-    --superficie: #151f1b;
-    --borda: #26342e;
-    --texto: #e6eeea;
-    --texto-suave: #98a8a0;
-    --marca: #3cc391;
-    --marca-forte: #6fd8ae;
-    --marca-suave: #173328;
-    --alerta: #f5b544;
-    --alerta-suave: #33280f;
-    --perigo: #f97066;
-    --perigo-suave: #3a1714;
-  }
+.dark {
+  color-scheme: dark;
+  --fundo: #0b1a1d;
+  --superficie: #112529;
+  --superficie-sutil: #0e2023;
+  --borda: #23393d;
+  --borda-forte: #33505a;
+  --texto: #e8f0ef;
+  --texto-suave: #9db3b3;
+
+  --profundo: #0a2c32;
+  --profundo-texto: #e8f0ef;
+  --turquesa: #2cc0c7;
+  --gelo: #23393d;
+
+  --primario: #2cc0c7;
+  --primario-hover: #5ad3d8;
+  --primario-texto: #06191c;
+  --destaque: #5ed3d9;
+  --destaque-suave: #133a40;
+  --anel: #5ed3d9;
+
+  --ok: #6fd8ae;
+  --ok-suave: #123327;
+  --alerta: #f5b544;
+  --alerta-suave: #33280f;
+  --perigo: #f97066;
+  --perigo-suave: #3a1714;
+  --neutro: #b5c6c6;
+  --neutro-suave: #1b3034;
+
+  --desativado: #1c3135;
+  --desativado-texto: #a7baba;
 }
 
 @theme inline {
+  --font-sans: 'Commissioner', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Poppins', system-ui, sans-serif;
+  --font-etiqueta: 'Bebas Neue', system-ui, sans-serif;
+
   --color-fundo: var(--fundo);
   --color-superficie: var(--superficie);
+  --color-superficie-sutil: var(--superficie-sutil);
   --color-borda: var(--borda);
+  --color-borda-forte: var(--borda-forte);
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
-  --color-marca: var(--marca);
-  --color-marca-forte: var(--marca-forte);
-  --color-marca-suave: var(--marca-suave);
+  --color-profundo: var(--profundo);
+  --color-profundo-texto: var(--profundo-texto);
+  --color-turquesa: var(--turquesa);
+  --color-gelo: var(--gelo);
+  --color-primario: var(--primario);
+  --color-primario-hover: var(--primario-hover);
+  --color-primario-texto: var(--primario-texto);
+  --color-destaque: var(--destaque);
+  --color-destaque-suave: var(--destaque-suave);
+  --color-anel: var(--anel);
+  --color-ok: var(--ok);
+  --color-ok-suave: var(--ok-suave);
   --color-alerta: var(--alerta);
   --color-alerta-suave: var(--alerta-suave);
   --color-perigo: var(--perigo);
   --color-perigo-suave: var(--perigo-suave);
+  --color-neutro: var(--neutro);
+  --color-neutro-suave: var(--neutro-suave);
+  --color-desativado: var(--desativado);
+  --color-desativado-texto: var(--desativado-texto);
+}
+
+/* Escala de texto um pouco maior que o padrão do Tailwind, para leitura confortável. */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.65rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.9rem;
+}
+
+@layer base {
+  * {
+    border-color: var(--borda);
+  }
+
+  body {
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Evita uma palavra sozinha na última linha; só quebra quando falta espaço. */
+  p,
+  h1,
+  h2,
+  h3 {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--anel);
+    outline-offset: 2px;
+  }
+}
+
+/* Etiquetas curtas em caixa alta (Bebas Neue), como no guia de identidade. */
+@utility etiqueta {
+  font-family: var(--font-etiqueta);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+/* Números e hashes alinhados. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Ao imprimir a receita, só o bloco do QR aparece. */
@@ -61,10 +188,4 @@
     position: absolute;
     inset: 0 auto auto 0;
   }
-}
-
-body {
-  background: var(--fundo);
-  color: var(--texto);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }

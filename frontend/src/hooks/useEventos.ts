@@ -121,6 +121,24 @@ export function useDispensacoesDaFarmacia(farmacia: Address | undefined) {
   })
 }
 
+/** Números gerais da rede para a página inicial, contados a partir dos eventos. */
+export function useEstatisticas() {
+  const cliente = useCliente()
+  return useQuery({
+    queryKey: ['estatisticas'],
+    enabled: !!cliente && !!pharmaChain.address,
+    queryFn: async () => {
+      const c = cliente!
+      const [emitidas, dispensadas, revogadas] = await Promise.all([
+        c.getContractEvents({ ...base(), eventName: 'ReceitaEmitida' }),
+        c.getContractEvents({ ...base(), eventName: 'ReceitaDispensada' }),
+        c.getContractEvents({ ...base(), eventName: 'ReceitaRevogada' }),
+      ])
+      return { emitidas: emitidas.length, dispensacoes: dispensadas.length, revogadas: revogadas.length }
+    },
+  })
+}
+
 /** Endereços que já foram cadastrados como médico ou farmácia (o estado atual vem do contrato). */
 export function useEnderecosCadastrados(evento: 'MedicoAtualizado' | 'FarmaciaAtualizada') {
   const cliente = useCliente()
