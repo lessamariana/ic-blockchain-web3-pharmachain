@@ -22,7 +22,7 @@ Nenhum dado pessoal ou de saúde é gravado on-chain nem em eventos.
 | 1. Contrato `PharmaChain.sol`                            | ✅ Compilando |
 | 2. Testes do contrato (Hardhat + Chai, cobertura ≥ 90%) | ⏳ A fazer    |
 | 3. Deploy e verificação na Sepolia                       | ⏳ A fazer    |
-| 4. Frontend base (Vite, React, wagmi, troca de rede)     | ⏳ A fazer    |
+| 4. Frontend base (Vite, React, wagmi, troca de rede)     | 🚧 Em andamento (branch `frontend`) |
 | 5. Fluxo do médico (formulário, hash, QR code)           | ⏳ A fazer    |
 | 6. Fluxo da farmácia (leitor de QR, verificação)         | ⏳ A fazer    |
 | 7. Admin, revogação, tela pública e histórico            | ⏳ A fazer    |
@@ -70,6 +70,15 @@ Um mesmo endereço só pode ter um papel.
 ic-blockchain-web3-pharmachain/
 ├── contracts/
 │   └── contracts/PharmaChain.sol   # smart contract
+├── frontend/                       # Vite + React + TypeScript + Tailwind + wagmi
+│   ├── scripts/export-abi.mjs      # copia a ABI compilada para o frontend
+│   └── src/
+│       ├── contracts/              # ABI gerada + binding do contrato
+│       ├── lib/                    # papéis e tradução de erros
+│       ├── hooks/usePapel.ts       # papel da carteira conectada
+│       ├── components/             # ConnectButton, NetworkBanner, RoleGuard, Layout
+│       ├── pages/
+│       └── wagmi.ts
 ├── examples/                       # exemplos da disciplina (hello-world, tokenTransfer)
 ├── hardhat.config.js               # config do Hardhat usada hoje para compilar
 ├── package.json
@@ -77,7 +86,7 @@ ic-blockchain-web3-pharmachain/
 └── README.md
 ```
 
-Ainda vão entrar, conforme a especificação: `contracts/test/`, `contracts/ignition/`, `frontend/` e `docs/`.
+Ainda vão entrar, conforme a especificação: `contracts/test/`, `contracts/ignition/` e `docs/`.
 
 ---
 
@@ -99,6 +108,28 @@ funcionam.
 
 > O Hardhat avisa que o 0.8.38 ainda não tem suporte completo. A compilação funciona, mas recursos como o
 > rastreamento de erros (stack traces) podem falhar.
+
+### Frontend
+
+```bash
+cd frontend
+npm ci
+cp .env.example .env   # preencha VITE_REDE e VITE_CONTRACT_ADDRESS
+npm run dev            # http://localhost:5173
+```
+
+Sempre que o contrato mudar, rode `npx hardhat compile` na raiz e depois `npm run abi` em `frontend/` para
+atualizar a ABI em `src/contracts/PharmaChainAbi.ts`.
+
+O que já existe na base:
+
+- **Conexão de carteira:** botão de conectar a MetaMask, ou um link para instalá-la quando não houver carteira.
+- **Aviso de rede (RNF08):** avisa quando a carteira está na rede errada e oferece a troca para a rede do `.env`.
+- **Papel da carteira:** o `usePapel` lê o papel no contrato (`papelDe`), e o `RoleGuard` libera cada rota
+  conforme esse papel.
+- **Menu por papel:** o cabeçalho mostra só os links do papel da carteira conectada.
+- **Erros em português (RNF06):** o `traduzirErro` traduz todos os erros do contrato.
+- **Rotas da seção 6:** já existem, mas as telas ainda são placeholders.
 
 ---
 

@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+/* Cores do app como tokens; o modo escuro segue o sistema operacional. */
+:root {
+  --fundo: #f6f8f7;
+  --superficie: #ffffff;
+  --borda: #dde5e1;
+  --texto: #15201b;
+  --texto-suave: #5b6b63;
+  --marca: #0f7a5a;
+  --marca-forte: #0b5e45;
+  --marca-suave: #e3f3ec;
+  --alerta: #9a5b00;
+  --alerta-suave: #fff4e0;
+  --perigo: #b42318;
+  --perigo-suave: #fdecea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #0e1512;
+    --superficie: #151f1b;
+    --borda: #26342e;
+    --texto: #e6eeea;
+    --texto-suave: #98a8a0;
+    --marca: #3cc391;
+    --marca-forte: #6fd8ae;
+    --marca-suave: #173328;
+    --alerta: #f5b544;
+    --alerta-suave: #33280f;
+    --perigo: #f97066;
+    --perigo-suave: #3a1714;
+  }
+}
+
+@theme inline {
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-borda: var(--borda);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-marca: var(--marca);
+  --color-marca-forte: var(--marca-forte);
+  --color-marca-suave: var(--marca-suave);
+  --color-alerta: var(--alerta);
+  --color-alerta-suave: var(--alerta-suave);
+  --color-perigo: var(--perigo);
+  --color-perigo-suave: var(--perigo-suave);
+}
+
+body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
