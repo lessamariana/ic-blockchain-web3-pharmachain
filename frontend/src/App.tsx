@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import { Layout } from './components/Layout'
-import { RoleGuard } from './components/RoleGuard'
+import { Layout } from './components/layout/Layout'
+import { RoleGuard } from './components/web3/RoleGuard'
 import { Papel } from './lib/papel'
 import { Inicio } from './pages/Inicio'
 import { NaoEncontrada } from './pages/NaoEncontrada'
@@ -19,7 +19,7 @@ const HistoricoFarmacia = lazy(() =>
 )
 
 function Carregando({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<p className="text-center text-texto-suave">Carregando…</p>}>{children}</Suspense>
+  return <Suspense fallback={<p className="py-20 text-center text-texto-suave">Carregando…</p>}>{children}</Suspense>
 }
 
 export function App() {

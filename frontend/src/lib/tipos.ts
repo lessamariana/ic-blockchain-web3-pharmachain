@@ -65,8 +65,8 @@ export const motivosRevogacao = [
 ] as const
 
 export const classesTom: Record<Tom, string> = {
-  ok: 'border-marca/40 bg-marca-suave text-marca-forte',
-  alerta: 'border-alerta/40 bg-alerta-suave text-alerta',
-  perigo: 'border-perigo/40 bg-perigo-suave text-perigo',
-  neutro: 'border-borda bg-superficie text-texto-suave',
+  ok: 'border-ok/30 bg-ok-suave text-ok',
+  alerta: 'border-alerta/30 bg-alerta-suave text-alerta',
+  perigo: 'border-perigo/30 bg-perigo-suave text-perigo',
+  neutro: 'border-neutro/25 bg-neutro-suave text-neutro',
 }

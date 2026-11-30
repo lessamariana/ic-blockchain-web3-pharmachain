@@ -3,8 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Autenticação e controle de receitas médicas na Ethereum." />
+    <meta name="description" content="PharmaChain: receitas autênticas, conexões confiáveis. Autenticação e controle de receitas médicas na Ethereum." />
+    <meta name="theme-color" content="#13505B" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>PharmaChain</title>
+    <script>
+      // Aplica o tema antes da primeira pintura, para não piscar o tema errado.
+      try {
+        var t = localStorage.getItem('pharmachain:tema')
+        var escuro = t === 'escuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (escuro) document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
