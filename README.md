@@ -13,6 +13,9 @@ blockchain garante três coisas:
 
 Nenhum dado pessoal ou de saúde é gravado on-chain nem em eventos.
 
+- **Aplicação:** https://ic-blockchain-web3-pharmachain.vercel.app
+- **Contrato na Sepolia (verificado):** [`0x299811973a7987f19AA7bF9eE9a69e903cda7f0E`](https://sepolia.etherscan.io/address/0x299811973a7987f19AA7bF9eE9a69e903cda7f0E#code)
+
 ---
 
 ## Status
@@ -22,11 +25,11 @@ Nenhum dado pessoal ou de saúde é gravado on-chain nem em eventos.
 | 1. Contrato `PharmaChain.sol`                            | ✅ Compilando |
 | 2. Testes do contrato (Hardhat + Chai, cobertura ≥ 90%) | ✅ 40 testes, 100% de cobertura |
 | 3. Deploy e verificação na Sepolia                       | ✅ Publicado e verificado em [`0x2998…7f0E`](https://sepolia.etherscan.io/address/0x299811973a7987f19AA7bF9eE9a69e903cda7f0E#code) |
-| 4. Frontend base (Vite, React, wagmi, troca de rede)     | 🚧 Pronto na rede local; falta testar com MetaMask |
-| 5. Fluxo do médico (formulário, hash, QR code)           | 🚧 Pronto na rede local; falta testar com MetaMask |
-| 6. Fluxo da farmácia (leitor de QR, verificação)         | 🚧 Pronto na rede local; falta testar a câmera no celular |
-| 7. Admin, revogação, tela pública e histórico            | 🚧 Pronto na rede local; falta testar na Sepolia |
-| 8. Acabamento e roteiro da demonstração                  | 🚧 Identidade visual aplicada; falta o roteiro |
+| 4. Frontend base (Vite, React, wagmi, troca de rede)     | ✅ Publicado na [Vercel](https://ic-blockchain-web3-pharmachain.vercel.app) e testado com MetaMask na Sepolia |
+| 5. Fluxo do médico (formulário, hash, QR code)           | ✅ Testado na Sepolia |
+| 6. Fluxo da farmácia (leitor de QR, verificação)         | ✅ Testado na Sepolia, inclusive pela câmera do celular |
+| 7. Admin, revogação, tela pública e histórico            | ✅ Testado na Sepolia |
+| 8. Acabamento e roteiro da demonstração                  | 🚧 Identidade visual aplicada; falta o roteiro e a pasta `docs/` |
 
 ---
 
