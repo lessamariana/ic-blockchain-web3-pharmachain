@@ -9,7 +9,9 @@
     "compile": "hardhat compile",
     "clean": "hardhat clean",
     "frontend": "node frontend.js",
-    "frontend:dev": "browser-sync start --serveStatic frontend --port 3000 --watch --files frontend --open false"
+    "frontend:dev": "browser-sync start --serveStatic frontend --port 3000 --watch --files frontend --open false",
+    "node:local": "hardhat node",
+    "deploy:pharmachain": "hardhat run scripts/deploy-pharmachain.js --network localhost"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",

@@ -48,6 +48,21 @@
   --color-perigo-suave: var(--perigo-suave);
 }
 
+/* Ao imprimir a receita, só o bloco do QR aparece. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .area-impressao,
+  .area-impressao * {
+    visibility: visible;
+  }
+  .area-impressao {
+    position: absolute;
+    inset: 0 auto auto 0;
+  }
+}
+
 body {
   background: var(--fundo);
   color: var(--texto);
