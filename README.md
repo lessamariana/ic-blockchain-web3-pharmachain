@@ -20,7 +20,7 @@ Nenhum dado pessoal ou de saúde é gravado on-chain nem em eventos.
 | Etapa                                                    | Situação     |
 | -------------------------------------------------------- | ------------ |
 | 1. Contrato `PharmaChain.sol`                            | ✅ Compilando |
-| 2. Testes do contrato (Hardhat + Chai, cobertura ≥ 90%) | ⏳ A fazer    |
+| 2. Testes do contrato (Hardhat + Chai, cobertura ≥ 90%) | 🚧 Em andamento (branch `frontend`) |
 | 3. Deploy e verificação na Sepolia                       | ⏳ A fazer    |
 | 4. Frontend base (Vite, React, wagmi, troca de rede)     | 🚧 Em andamento (branch `frontend`) |
 | 5. Fluxo do médico (formulário, hash, QR code)           | 🚧 Em andamento (branch `frontend`) |
@@ -69,7 +69,8 @@ Um mesmo endereço só pode ter um papel.
 ```text
 ic-blockchain-web3-pharmachain/
 ├── contracts/
-│   └── contracts/PharmaChain.sol   # smart contract
+│   ├── contracts/PharmaChain.sol   # smart contract
+│   └── test/PharmaChain.test.js    # testes do contrato (Hardhat + Chai)
 ├── frontend/                       # Vite + React + TypeScript + Tailwind + wagmi
 │   ├── scripts/export-abi.mjs      # copia a ABI compilada para o frontend
 │   └── src/
@@ -87,7 +88,7 @@ ic-blockchain-web3-pharmachain/
 └── README.md
 ```
 
-Ainda vão entrar, conforme a especificação: `contracts/test/`, `contracts/ignition/` e `docs/`.
+Ainda vão entrar, conforme a especificação: `contracts/ignition/` e `docs/`.
 
 ---
 
@@ -109,6 +110,25 @@ funcionam.
 
 > O Hardhat avisa que o 0.8.38 ainda não tem suporte completo. A compilação funciona, mas recursos como o
 > rastreamento de erros (stack traces) podem falhar.
+
+### Testes do contrato
+
+```bash
+npm run test:pharmachain       # 40 testes na rede local do Hardhat
+npm run coverage:pharmachain   # relatório de cobertura em coverage/index.html
+```
+
+Os testes cobrem todos os casos da seção 9 da especificação e as regras de medicamentos controlados:
+
+- **Seção 9:** permissões, emissão, verificação, dispensação de uso único e contínuo, validade com
+  `time.increaseTo`, revogação e médico removido.
+- **Controlados:** validade máxima por tipo, uma dispensação por notificação, numeração obrigatória e única,
+  e habilitação do médico.
+- **Hash:** um teste calcula o hash com **viem**, como o frontend faz, e confere se ele é igual ao do ethers e
+  se o contrato aceita os dois. Esse teste usa o viem instalado em `frontend/` e é pulado se você não tiver
+  rodado `npm ci` lá.
+
+A cobertura atual é de 100% em linhas, branches e funções. O RNF04 pede pelo menos 90%.
 
 ### Rodando tudo localmente
 
