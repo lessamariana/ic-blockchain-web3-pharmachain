@@ -23,9 +23,9 @@ Nenhum dado pessoal ou de saúde é gravado on-chain nem em eventos.
 | 2. Testes do contrato (Hardhat + Chai, cobertura ≥ 90%) | ⏳ A fazer    |
 | 3. Deploy e verificação na Sepolia                       | ⏳ A fazer    |
 | 4. Frontend base (Vite, React, wagmi, troca de rede)     | 🚧 Em andamento (branch `frontend`) |
-| 5. Fluxo do médico (formulário, hash, QR code)           | ⏳ A fazer    |
-| 6. Fluxo da farmácia (leitor de QR, verificação)         | ⏳ A fazer    |
-| 7. Admin, revogação, tela pública e histórico            | ⏳ A fazer    |
+| 5. Fluxo do médico (formulário, hash, QR code)           | 🚧 Em andamento (branch `frontend`) |
+| 6. Fluxo da farmácia (leitor de QR, verificação)         | 🚧 Em andamento (branch `frontend`) |
+| 7. Admin, revogação, tela pública e histórico            | 🚧 Em andamento (branch `frontend`) |
 | 8. Acabamento e roteiro da demonstração                  | ⏳ A fazer    |
 
 ---
@@ -74,11 +74,12 @@ ic-blockchain-web3-pharmachain/
 │   ├── scripts/export-abi.mjs      # copia a ABI compilada para o frontend
 │   └── src/
 │       ├── contracts/              # ABI gerada + binding do contrato
-│       ├── lib/                    # papéis e tradução de erros
-│       ├── hooks/usePapel.ts       # papel da carteira conectada
-│       ├── components/             # ConnectButton, NetworkBanner, RoleGuard, Layout
-│       ├── pages/
+│       ├── lib/                    # hash, payload do QR, tipos, erros, papéis
+│       ├── hooks/                  # papel, transações, verificação e eventos
+│       ├── components/             # ConnectButton, RoleGuard, QRScanner, PrescriptionQR…
+│       ├── pages/                  # admin, medico, farmacia, verificar
 │       └── wagmi.ts
+├── scripts/deploy-pharmachain.js   # deploy local com contas de demonstração
 ├── examples/                       # exemplos da disciplina (hello-world, tokenTransfer)
 ├── hardhat.config.js               # config do Hardhat usada hoje para compilar
 ├── package.json
@@ -109,27 +110,64 @@ funcionam.
 > O Hardhat avisa que o 0.8.38 ainda não tem suporte completo. A compilação funciona, mas recursos como o
 > rastreamento de erros (stack traces) podem falhar.
 
-### Frontend
+### Rodando tudo localmente
+
+São três terminais, todos a partir da raiz do repositório:
 
 ```bash
+# Terminal 1: nó local do Hardhat (deixe aberto)
+npm run node:local
+
+# Terminal 2: deploy do contrato com contas de demonstração
+npm run deploy:pharmachain
+
+# Terminal 3: frontend
 cd frontend
 npm ci
-cp .env.example .env   # preencha VITE_REDE e VITE_CONTRACT_ADDRESS
 npm run dev            # http://localhost:5173
 ```
 
-Sempre que o contrato mudar, rode `npx hardhat compile` na raiz e depois `npm run abi` em `frontend/` para
-atualizar a ABI em `src/contracts/PharmaChainAbi.ts`.
+O deploy usa as contas padrão do Hardhat:
 
-O que já existe na base:
+| Conta | Papel     | Detalhe                                                   |
+| ----- | --------- | --------------------------------------------------------- |
+| #0    | admin     |                                                           |
+| #1    | médico    | Habilitado para todos os tipos                            |
+| #2    | farmácia  |                                                           |
+| #3    | sem papel |                                                           |
 
-- **Conexão de carteira:** botão de conectar a MetaMask, ou um link para instalá-la quando não houver carteira.
-- **Aviso de rede (RNF08):** avisa quando a carteira está na rede errada e oferece a troca para a rede do `.env`.
-- **Papel da carteira:** o `usePapel` lê o papel no contrato (`papelDe`), e o `RoleGuard` libera cada rota
-  conforme esse papel.
-- **Menu por papel:** o cabeçalho mostra só os links do papel da carteira conectada.
-- **Erros em português (RNF06):** o `traduzirErro` traduz todos os erros do contrato.
-- **Rotas da seção 6:** já existem, mas as telas ainda são placeholders.
+O script também escreve `frontend/.env.development.local` com o endereço do contrato e o bloco do deploy.
+Esse arquivo fica fora do Git.
+
+- **Contas de teste:** em `npm run dev` com a rede `hardhat`, o cabeçalho mostra o seletor **Conta de teste**.
+  Com ele dá para entrar como cada papel sem MetaMask, porque o nó do Hardhat assina pelas contas padrão. O
+  seletor não aparece no build de produção nem na Sepolia.
+- **MetaMask:** para usar a MetaMask, importe as chaves privadas que o `npm run node:local` mostra e use a
+  rede `127.0.0.1:8545`, chainId `31337`. Ao reiniciar o nó, faça o deploy de novo, porque a chain local
+  começa vazia.
+- **ABI:** sempre que o contrato mudar, rode `npx hardhat compile` na raiz e depois `npm run abi` em
+  `frontend/`. Isso atualiza `src/contracts/PharmaChainAbi.ts`.
+- **Sepolia:** para usar a Sepolia, copie `.env.example` para `.env` e preencha `VITE_REDE=sepolia`,
+  `VITE_CONTRACT_ADDRESS`, `VITE_DEPLOY_BLOCK` e, de preferência, `VITE_SEPOLIA_RPC_URL`. RPCs públicos
+  costumam limitar o `getLogs`, que é a busca de eventos usada nos históricos.
+
+### Telas
+
+| Rota                  | Quem acessa  | O que faz |
+| --------------------- | ------------ | --------- |
+| `/`                   | Todos        | Apresentação e atalho para o painel do papel |
+| `/medico/nova`        | Médico       | Formulário com tipos e regras lidos do contrato. Gera ID e salt com `crypto.getRandomValues`, calcula o hash, emite e mostra o QR para baixar em PNG ou imprimir |
+| `/medico/receitas`    | Médico       | Receitas emitidas (eventos), com status, histórico e revogação com motivo |
+| `/farmacia/verificar` | Farmácia     | Lê o QR pela câmera, por imagem ou colando o texto. Recalcula o hash, verifica, confere a numeração e registra a dispensação |
+| `/farmacia/historico` | Farmácia     | Dispensações feitas por esta farmácia |
+| `/admin`              | Admin        | Cadastra, desativa e reativa médicos e farmácias, define os tipos de cada médico e edita as regras por tipo |
+| `/verificar`          | Público      | Verificação sem carteira, pelo QR ou pelo ID, com histórico da receita |
+
+Todas as escritas passam pelo `useTransacao`, que funciona em três passos:
+
+1. **Simula a transação.** Assim, um erro do contrato aparece em português antes de abrir a carteira.
+2. **Pede a assinatura** na carteira.
+3. **Espera a confirmação** e atualiza as telas.
 
 ---
 
