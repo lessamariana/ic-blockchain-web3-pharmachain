@@ -11,7 +11,9 @@
     "frontend": "node frontend.js",
     "frontend:dev": "browser-sync start --serveStatic frontend --port 3000 --watch --files frontend --open false",
     "node:local": "hardhat node",
-    "deploy:pharmachain": "hardhat run scripts/deploy-pharmachain.js --network localhost"
+    "deploy:pharmachain": "hardhat run scripts/deploy-pharmachain.js --network localhost",
+    "test:pharmachain": "hardhat test contracts/test/PharmaChain.test.js",
+    "coverage:pharmachain": "hardhat coverage --testfiles contracts/test/PharmaChain.test.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
