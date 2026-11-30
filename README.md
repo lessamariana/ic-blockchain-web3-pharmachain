@@ -21,7 +21,7 @@ Nenhum dado pessoal ou de saúde é gravado on-chain nem em eventos.
 | -------------------------------------------------------- | ------------ |
 | 1. Contrato `PharmaChain.sol`                            | ✅ Compilando |
 | 2. Testes do contrato (Hardhat + Chai, cobertura ≥ 90%) | 🚧 Em andamento (branch `frontend`) |
-| 3. Deploy e verificação na Sepolia                       | ⏳ A fazer    |
+| 3. Deploy e verificação na Sepolia                       | 🚧 Scripts prontos, falta publicar |
 | 4. Frontend base (Vite, React, wagmi, troca de rede)     | 🚧 Em andamento (branch `frontend`) |
 | 5. Fluxo do médico (formulário, hash, QR code)           | 🚧 Em andamento (branch `frontend`) |
 | 6. Fluxo da farmácia (leitor de QR, verificação)         | 🚧 Em andamento (branch `frontend`) |
@@ -88,7 +88,9 @@ ic-blockchain-web3-pharmachain/
 └── README.md
 ```
 
-Ainda vão entrar, conforme a especificação: `contracts/ignition/` e `docs/`.
+Também fazem parte do deploy na Sepolia: `contracts/ignition/modules/PharmaChain.js` (módulo do Hardhat
+Ignition), `scripts/frontend-env-sepolia.js` e `.env.example` na raiz. Ainda vai entrar, conforme a
+especificação: `docs/`.
 
 ---
 
@@ -170,6 +172,33 @@ Esse arquivo fica fora do Git.
 - **Sepolia:** para usar a Sepolia, copie `.env.example` para `.env` e preencha `VITE_REDE=sepolia`,
   `VITE_CONTRACT_ADDRESS`, `VITE_DEPLOY_BLOCK` e, de preferência, `VITE_SEPOLIA_RPC_URL`. RPCs públicos
   costumam limitar o `getLogs`, que é a busca de eventos usada nos históricos.
+
+### Deploy na Sepolia
+
+1. Crie uma carteira **só para o projeto** e pegue ETH de teste num faucet da Sepolia. Essa carteira vira o admin.
+2. Na raiz, copie `.env.example` para `.env` e preencha `SEPOLIA_RPC_URL`, `PRIVATE_KEY` e `ETHERSCAN_API_KEY`.
+   A rede `sepolia` só aparece no Hardhat com esse `.env` preenchido.
+3. Publique e verifique o contrato no Etherscan (RNF05):
+
+   ```bash
+   npm run deploy:sepolia
+   ```
+
+   O Ignition grava o resultado em `contracts/ignition/deployments/chain-11155111/`. Essa pasta vai para o Git,
+   porque guarda o endereço oficial do contrato. Rodar o comando de novo não republica: o Ignition retoma o
+   deploy existente. Se a verificação falhar (por exemplo, o Etherscan ainda não indexou o contrato), rode
+   `npx hardhat ignition verify chain-11155111`.
+4. Gere a configuração do frontend:
+
+   ```bash
+   npm run frontend-env:sepolia
+   ```
+
+   O script escreve `frontend/.env.production.local` (fora do Git) com `VITE_REDE=sepolia`, o endereço e o bloco
+   do deploy, e mostra as variáveis para cadastrar na Vercel ou na Netlify. Preencha `VITE_SEPOLIA_RPC_URL`.
+5. Teste localmente com `npm run build && npm run preview` em `frontend/`.
+6. Conecte a carteira do admin, abra `/admin` e cadastre um médico e uma farmácia de demonstração, cada um com
+   uma carteira diferente.
 
 ### Telas
 

@@ -10,4 +10,6 @@
 aula-3/
 **/coverage
 **/coverage.json
+# Deploys do Ignition na rede local; o da Sepolia (chain-11155111) é versionado
+**/ignition/deployments/chain-31337
 .claude/
