@@ -1,4 +1,11 @@
-# PharmaChain
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/identidade-visual/svg/logo-negativa.svg">
+    <img alt="PharmaChain" src="docs/identidade-visual/svg/logo-horizontal.svg" width="420">
+  </picture>
+</p>
+
+<p align="center"><em>Receitas autênticas. Conexões confiáveis.</em></p>
 
 Sistema descentralizado de autenticação e controle de receitas médicas na Ethereum (Sepolia).
 Projeto da disciplina de Blockchain e Web3 (IC UFAL, 2026.2).
@@ -29,7 +36,32 @@ Nenhum dado pessoal ou de saúde é gravado on-chain nem em eventos.
 | 5. Fluxo do médico (formulário, hash, QR code)           | ✅ Testado na Sepolia |
 | 6. Fluxo da farmácia (leitor de QR, verificação)         | ✅ Testado na Sepolia, inclusive pela câmera do celular |
 | 7. Admin, revogação, tela pública e histórico            | ✅ Testado na Sepolia |
-| 8. Acabamento e roteiro da demonstração                  | 🚧 Identidade visual aplicada; falta o roteiro e a pasta `docs/` |
+| 8. Acabamento e documentação                             | ✅ Identidade visual aplicada e documentação em [`docs/`](docs/) |
+
+---
+
+## Documentação
+
+| Documento | Conteúdo |
+| --------- | -------- |
+| [Especificação técnica](docs/especificacao-tecnica.pdf) | Escopo do MVP, atores, fluxo, modelo de privacidade, contrato, frontend, stack, requisitos (RF01–RF14, RNF01–RNF08), testes e roadmap |
+| [Relatório técnico das funcionalidades implementadas](docs/relatorio-tecnico.pdf) | O que foi implementado no contrato e no frontend, testes, deploy, rastreabilidade dos requisitos e mudanças em relação à especificação |
+| [Identidade visual](docs/identidade-visual/identidade-visual.pdf) | Propósito, valores e personalidade da marca, conceito do logo, paleta com contraste WCAG, tipografia, ícones e variações do logo |
+| [Exploração de identidade](docs/identidade-visual/exploracao-de-identidade.png) | Assinatura principal, variações cromáticas, assinatura vertical, símbolo isolado e favicons |
+
+### Logos
+
+Os arquivos ficam em [`docs/identidade-visual/`](docs/identidade-visual/), em SVG (vetor, para uso no código e em
+documentos) e PNG. Os SVGs são os mesmos de `frontend/src/assets/`.
+
+| Variação | Uso | SVG | PNG |
+| -------- | --- | --- | --- |
+| Logo principal (horizontal) | Azul Profundo com anéis em Turquesa, sobre fundo claro | [logo-horizontal.svg](docs/identidade-visual/svg/logo-horizontal.svg) | [logo-horizontal.png](docs/identidade-visual/png/logo-horizontal.png) |
+| Logo negativa | Branco com anéis em Turquesa, sobre Azul Profundo | [logo-negativa.svg](docs/identidade-visual/svg/logo-negativa.svg) | [logo-negativa.png](docs/identidade-visual/png/logo-negativa.png) |
+| Logo monocromática | Preto, sobre branco ou Gelo | — | [logo-monocromatica.png](docs/identidade-visual/png/logo-monocromatica.png) |
+| Símbolo isolado | Só os anéis, sem o nome | [simbolo.svg](docs/identidade-visual/svg/simbolo.svg) | [simbolo.png](docs/identidade-visual/png/simbolo.png) |
+| Símbolo negativo (anéis unidos) | Sobre Azul Profundo; base do favicon | [simbolo-negativo.svg](docs/identidade-visual/svg/simbolo-negativo.svg) | [simbolo-negativo.png](docs/identidade-visual/png/simbolo-negativo.png) |
+| Símbolo monocromático | Preto, em alta resolução | — | [simbolo-monocromatico.png](docs/identidade-visual/png/simbolo-monocromatico.png) |
 
 ---
 
@@ -74,6 +106,10 @@ ic-blockchain-web3-pharmachain/
 ├── contracts/
 │   ├── contracts/PharmaChain.sol   # smart contract
 │   └── test/PharmaChain.test.js    # testes do contrato (Hardhat + Chai)
+├── docs/
+│   ├── especificacao-tecnica.pdf   # especificação técnica do projeto
+│   ├── relatorio-tecnico.pdf       # relatório das funcionalidades implementadas
+│   └── identidade-visual/          # guia da marca (PDF), exploração do logo e logos em SVG e PNG
 ├── frontend/                       # Vite + React + TypeScript + Tailwind + wagmi
 │   ├── public/favicon.svg          # favicon com o símbolo de anéis unidos
 │   ├── scripts/export-abi.mjs      # copia a ABI compilada para o frontend
@@ -99,8 +135,7 @@ ic-blockchain-web3-pharmachain/
 ```
 
 Também fazem parte do deploy na Sepolia: `contracts/ignition/modules/PharmaChain.js` (módulo do Hardhat
-Ignition), `scripts/frontend-env-sepolia.js` e `.env.example` na raiz. Ainda vai entrar, conforme a
-especificação: `docs/`.
+Ignition), `scripts/frontend-env-sepolia.js` e `.env.example` na raiz.
 
 ---
 
@@ -236,7 +271,7 @@ Todas as escritas passam pelo `useTransacao`, que funciona em três passos:
 
 ### Identidade visual
 
-O frontend segue o guia de identidade do PharmaChain:
+O frontend segue o [guia de identidade do PharmaChain](docs/identidade-visual/identidade-visual.pdf):
 
 - **Cores:** Azul Profundo `#13505B`, Turquesa `#119DA4` e Gelo `#D7D9CE`, definidas como tokens em
   `src/index.css`. O status das receitas usa cores próprias (válida, alerta, perigo e neutro) com contraste AA.
